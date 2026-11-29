@@ -1,0 +1,10 @@
+
+{
+  "manifest_version": 3,
+  "name": "DyslexiRead",
+  "version": "0.1.0",
+  "description": "Hello im a dyslexic bhondu and this is my extension to help me read better",
+  "action": {
+    "default_title": "DyslexiRead"
+  }
+}
