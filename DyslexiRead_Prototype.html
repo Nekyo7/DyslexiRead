@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DyslexiRead - One-day prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #f2f4f7; color: #20242b; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; }
+  .sub { margin: 0 0 20px; color: #596273; }
+  .panel { background: white; border: 1px solid #dce1e8; border-radius: 14px; padding: 18px; margin: 16px 0; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+  label { display: block; font-weight: 650; margin-bottom: 7px; }
+  button, select { font: inherit; padding: 8px 11px; border: 1px solid #bbc4d0; border-radius: 8px; background: white; cursor: pointer; }
+  button:focus, select:focus, input:focus { outline: 3px solid #86b7fe; outline-offset: 2px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatches button { width: 42px; height: 36px; }
+  input[type="range"] { width: 100%; }
+  .reading { border-radius: 12px; padding: 22px; border: 1px solid #d4d9e0; background: #fff; transition: background .15s; }
+  .reading h2 { margin-top: 0; }
+  .reading p { margin-bottom: 0; }
+  .reading-guide { position: relative; }
+  .guide-line { position: absolute; left: 0; right: 0; top: 50%; height: 1.5em; background: rgba(255, 221, 87, .22); pointer-events: none; transform: translateY(-50%); display: none; }
+  .reading.guide-on .guide-line { display: block; }
+  .toggle-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .note { color: #5c6675; font-size: .92rem; }
+  @media (max-width: 600px) { body { padding: 12px; } .panel { padding: 13px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>DyslexiRead</h1>
+  <p class="sub">A rough prototype to test reading customisation. This is not the finished extension.</p>
+
+  <section class="panel controls" aria-label="Reading controls">
+    <div>
+      <label>Background tint</label>
+      <div class="swatches">
+        <button type="button" aria-label="White background" data-bg="#ffffff" style="background:#fff">A</button>
+        <button type="button" aria-label="Warm cream background" data-bg="#fff4dc" style="background:#fff4dc">A</button>
+        <button type="button" aria-label="Pale blue background" data-bg="#eaf3ff" style="background:#eaf3ff">A</button>
+        <button type="button" aria-label="Pale green background" data-bg="#eaf7ed" style="background:#eaf7ed">A</button>
+      </div>
+    </div>
+    <div>
+      <label for="font">Font</label>
+      <select id="font">
+        <option value="system-ui, sans-serif">Default</option>
+        <option value="Lexend, sans-serif">Lexend</option>
+        <option value="'Atkinson Hyperlegible', sans-serif">Atkinson Hyperlegible</option>
+        <option value="OpenDyslexic, sans-serif">OpenDyslexic (if installed)</option>
+      </select>
+    </div>
+    <div>
+      <label for="size">Text size: <span id="sizeVal">20</span> px</label>
+      <input id="size" type="range" min="16" max="32" value="20">
+    </div>
+    <div>
+      <label for="line">Line spacing: <span id="lineVal">1.7</span></label>
+      <input id="line" type="range" min="1.2" max="2.4" step="0.1" value="1.7">
+    </div>
+    <div>
+      <label for="letter">Letter spacing: <span id="letterVal">0</span> px</label>
+      <input id="letter" type="range" min="0" max="3" step="0.25" value="0">
+    </div>
+    <div class="toggle-row">
+      <button type="button" id="simplify">Show simplified version</button>
+      <button type="button" id="guide">Toggle reading guide</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="reading reading-guide" id="reading" tabindex="0">
+      <div class="guide-line"></div>
+      <h2 id="heading">Why plants need sunlight</h2>
+      <p id="paragraph">Plants use sunlight to make their own food through a process called photosynthesis. Their leaves take in light, water, and carbon dioxide. The plant uses these ingredients to produce sugar, which provides energy for growth, and releases oxygen into the air.</p>
+    </div>
+    <p class="note">Try changing the settings, then switch between the two versions of the paragraph.</p>
+  </section>
+</main>
+<script>
+const reading = document.getElementById('reading');
+const paragraph = document.getElementById('paragraph');
+const original = 'Plants use sunlight to make their own food through a process called photosynthesis. Their leaves take in light, water, and carbon dioxide. The plant uses these ingredients to produce sugar, which provides energy for growth, and releases oxygen into the air.';
+const simplified = 'Plants make their own food using sunlight. This process is called <strong>photosynthesis</strong>. Leaves take in light, water, and a gas called <strong>carbon dioxide</strong>. The plant makes sugar for energy and releases <strong>oxygen</strong> into the air.';
+let isSimple = false;
+document.querySelectorAll('[data-bg]').forEach(btn => btn.addEventListener('click', () => reading.style.background = btn.dataset.bg));
+document.getElementById('font').addEventListener('change', e => reading.style.fontFamily = e.target.value);
+document.getElementById('size').addEventListener('input', e => {
+  reading.style.fontSize = e.target.value + 'px';
+  document.getElementById('sizeVal').textContent = e.target.value;
+});
+document.getElementById('line').addEventListener('input', e => {
+  reading.style.lineHeight = e.target.value;
+  document.getElementById('lineVal').textContent = e.target.value;
+});
+document.getElementById('letter').addEventListener('input', e => {
+  reading.style.letterSpacing = e.target.value + 'px';
+  document.getElementById('letterVal').textContent = e.target.value;
+});
+document.getElementById('simplify').addEventListener('click', e => {
+  isSimple = !isSimple;
+  paragraph.innerHTML = isSimple ? simplified : original;
+  e.target.textContent = isSimple ? 'Show original version' : 'Show simplified version';
+});
+document.getElementById('guide').addEventListener('click', () => reading.classList.toggle('guide-on'));
+</script>
+</body>
+</html>
