@@ -1,7 +1,26 @@
+import type { GuideColor } from '../shared/messages';
+
 const GUIDE_ROOT_ID = 'dyslexiread-reading-guide';
 const TRACKED_ATTR = 'data-dyslexiread';
-const BAND_HEIGHT = 48;
 const MAX_Z_INDEX = '2147483647';
+
+const GUIDE_COLOR_MAP: Record<
+  GuideColor,
+  { rgb: string; border: string }
+> = {
+  amber: { rgb: '255, 235, 130', border: 'rgba(245, 158, 11, 0.55)' },
+  blue: { rgb: '147, 197, 253', border: 'rgba(59, 130, 246, 0.5)' },
+  mint: { rgb: '134, 239, 172', border: 'rgba(16, 185, 129, 0.5)' },
+  rose: { rgb: '253, 164, 175', border: 'rgba(244, 63, 94, 0.45)' },
+};
+
+export interface ReadingGuideOptions {
+  active: boolean;
+  followMouse: boolean;
+  height: number;
+  color: GuideColor;
+  opacity: number;
+}
 
 interface GuideElements {
   root: HTMLDivElement;
@@ -13,29 +32,39 @@ interface GuideElements {
 
 let elements: GuideElements | null = null;
 let bandTop = 0;
+let bandHeight = 48;
 let followMouseEnabled = true;
 let manualOverride = false;
 let isDragging = false;
 let dragOffsetY = 0;
 
 function clampBandTop(top: number): number {
-  const maxTop = Math.max(0, window.innerHeight - BAND_HEIGHT);
+  const maxTop = Math.max(0, window.innerHeight - bandHeight);
   return Math.min(maxTop, Math.max(0, Math.round(top)));
 }
 
 function renderBandPosition(): void {
   if (!elements) return;
   bandTop = clampBandTop(bandTop);
-  const bottomStart = bandTop + BAND_HEIGHT;
+  const bottomStart = bandTop + bandHeight;
 
   elements.topDim.style.height = `${bandTop}px`;
   elements.band.style.top = `${bandTop}px`;
+  elements.band.style.height = `${bandHeight}px`;
   elements.bottomDim.style.top = `${bottomStart}px`;
+}
+
+function renderBandAppearance(color: GuideColor, opacity: number): void {
+  if (!elements) return;
+  const palette = GUIDE_COLOR_MAP[color] ?? GUIDE_COLOR_MAP.amber;
+  elements.band.style.background = `rgba(${palette.rgb}, ${opacity})`;
+  elements.band.style.borderTop = `1.5px solid ${palette.border}`;
+  elements.band.style.borderBottom = `1.5px solid ${palette.border}`;
 }
 
 function handleMouseMove(event: MouseEvent): void {
   if (!followMouseEnabled || manualOverride || isDragging) return;
-  bandTop = clampBandTop(event.clientY - BAND_HEIGHT / 2);
+  bandTop = clampBandTop(event.clientY - bandHeight / 2);
   renderBandPosition();
 }
 
@@ -55,6 +84,7 @@ function stopDragging(): void {
   window.removeEventListener('pointermove', handlePointerMove);
   window.removeEventListener('pointerup', stopDragging);
   window.removeEventListener('pointercancel', stopDragging);
+  window.removeEventListener('blur', stopDragging);
 }
 
 function handleDragStart(event: PointerEvent): void {
@@ -67,6 +97,7 @@ function handleDragStart(event: PointerEvent): void {
   window.addEventListener('pointermove', handlePointerMove);
   window.addEventListener('pointerup', stopDragging);
   window.addEventListener('pointercancel', stopDragging);
+  window.addEventListener('blur', stopDragging);
 }
 
 function createOverlay(): GuideElements {
@@ -98,10 +129,7 @@ function createOverlay(): GuideElements {
     left: 0;
     right: 0;
     top: 0px;
-    height: ${BAND_HEIGHT}px;
-    background: rgba(255, 235, 130, 0.14);
-    border-top: 1.5px solid rgba(245, 158, 11, 0.55);
-    border-bottom: 1.5px solid rgba(245, 158, 11, 0.55);
+    height: ${bandHeight}px;
     pointer-events: none;
     box-sizing: border-box;
   `;
@@ -111,7 +139,7 @@ function createOverlay(): GuideElements {
     position: fixed;
     left: 0;
     right: 0;
-    top: ${BAND_HEIGHT}px;
+    top: ${bandHeight}px;
     bottom: 0;
     background: rgba(15, 23, 42, 0.32);
     pointer-events: none;
@@ -130,10 +158,10 @@ function createOverlay(): GuideElements {
     width: 26px;
     height: 22px;
     padding: 0;
-    border: 1px solid rgba(180, 83, 9, 0.45);
+    border: 1px solid rgba(100, 116, 139, 0.5);
     border-radius: 6px;
-    background: rgba(255, 251, 235, 0.92);
-    color: #92400e;
+    background: rgba(255, 255, 255, 0.92);
+    color: #334155;
     font: 700 11px/1 system-ui, sans-serif;
     letter-spacing: -1px;
     cursor: ns-resize;
@@ -172,23 +200,25 @@ export function destroyReadingGuide(): void {
   manualOverride = false;
 }
 
-export function syncReadingGuide(active: boolean, followMouse: boolean): void {
-  if (!active) {
+export function syncReadingGuide(options: ReadingGuideOptions): void {
+  if (!options.active) {
     destroyReadingGuide();
     return;
   }
 
-  if (followMouse && !followMouseEnabled) {
+  if (options.followMouse && !followMouseEnabled) {
     manualOverride = false;
   }
-  followMouseEnabled = followMouse;
+  followMouseEnabled = options.followMouse;
+  bandHeight = options.height;
 
   if (!elements) {
-    bandTop = clampBandTop((window.innerHeight - BAND_HEIGHT) * 0.4);
+    bandTop = clampBandTop((window.innerHeight - bandHeight) * 0.4);
     elements = createOverlay();
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
   }
 
+  renderBandAppearance(options.color, options.opacity);
   renderBandPosition();
 }
